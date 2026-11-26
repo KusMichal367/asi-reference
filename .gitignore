@@ -38,3 +38,5 @@ artifacts/
 .DS_Store
 Thumbs.db
 .idea/
+/wandb/logs
+/.vscode
