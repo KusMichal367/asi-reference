@@ -1,4 +1,4 @@
-"""Spójność środowiska: wersje, kanały conda i pre-flighty Sprintów 2–4."""
+"""Spójność środowiska: wersje, kanały conda i pre-flighty Sprintów 2–5."""
 
 import re
 
@@ -45,9 +45,15 @@ def test_preflight_requirements_are_pinned(repo_root):
     s2 = _requirements(repo_root / "requirements" / "preflight-s2.txt")
     s3 = _requirements(repo_root / "requirements" / "preflight-s3.txt")
     s4 = _requirements(repo_root / "requirements" / "preflight-s4.txt")
+    s5 = _requirements(repo_root / "requirements" / "preflight-s5.txt")
+    ui = _requirements(repo_root / "ui" / "requirements.txt")
     assert set(s2) == {"kedro", "kedro-datasets"}
     assert set(s3) == {"wandb", "autogluon.tabular"}
     assert set(s4) == {"fastapi", "uvicorn", "sqlalchemy", "pydantic-settings", "httpx"}
+    assert set(s5) == {"streamlit", "psycopg"}
+    assert set(ui) == {"streamlit", "httpx"}
+    assert ui["streamlit"] == s5["streamlit"]
+    assert ui["httpx"] == s4["httpx"]
     assert "latest" not in (repo_root / "requirements" / "preflight-s3.txt").read_text()
 
 

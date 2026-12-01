@@ -121,9 +121,14 @@ def test_ci_installs_sprint_dependencies_before_pytest(repo_root):
     assert "requirements/preflight-s2.txt" in commands
     assert "requirements/preflight-s3.txt" in commands
     assert "requirements/preflight-s4.txt" in commands
+    assert "requirements/preflight-s5.txt" in commands
+    assert "ui/requirements.txt" in commands
     assert "kedro registry list" in commands
     assert commands.index("requirements/preflight-s2.txt") < commands.index("pytest")
     assert commands.index("requirements/preflight-s3.txt") < commands.index("pytest")
     assert commands.index("requirements/preflight-s4.txt") < commands.index("pytest")
+    assert commands.index("requirements/preflight-s5.txt") < commands.index("pytest")
+    assert commands.index("ui/requirements.txt") < commands.index("pytest")
     assert "from fastapi.testclient import TestClient" in commands
+    assert "import streamlit, httpx, psycopg" in commands
     assert workflow["env"]["WANDB_MODE"] == "disabled"

@@ -89,3 +89,23 @@ usunięcie kontenerów.
 
 Rozmiar obrazu (`docker images asi-api:s4`): 1,2 GB na dysku, 280 MB skompresowanej zawartości
 (głównie AutoGluon z zależnościami). Pakiet modelu: 0,61 MB. Build od zera: ok. 2 min.
+## Sprint 5 — wskazówki do Compose (bez gotowego rozwiązania)
+
+Zespół sam przygotowuje `docker-compose.yml`, `docker/ui.Dockerfile` i `.env.example`.
+W Compose mają działać usługi `api`, `ui`, `db` (PostgreSQL). Używajcie nazw usług
+jako hostów w sieci Compose, a nie `localhost` do komunikacji między kontenerami.
+
+- API: `DATABASE_URL` wskazuje host `db`; obraz API musi instalować sterownik
+  `psycopg` z `requirements/preflight-s5.txt` lub równoważnie przypiętą wersję.
+- UI: adres API wskazuje usługę `api`; obraz instaluje tylko `ui/requirements.txt`.
+- DB: nazwany wolumen i healthcheck gotowości PostgreSQL; ustawienia z env.
+- API: healthcheck `/healthz`; zależności startu Compose uwzględniają gotowość DB.
+- Sekrety i hasła w lokalnym `.env`, a w repo wyłącznie `.env.example` bez sekretów.
+
+Na lokalnym komputerze zespół uruchamia `docker compose up --build`, następnie
+wspólny smoke API (w trybie `sql` z zapisem do PostgreSQL) i manualny UI check.
+Po weryfikacji można użyć `docker compose down` (bez `-v`, jeśli dane mają zostać).
+
+W CI referencyjnym sprawdzane są biblioteki UI i PostgreSQL, ale **nie jest
+uruchamiany Docker Compose ani prawdziwa baza**. `docker compose config` w CI
+jest OPTIONAL zgodnie z wymaganiami Sprintu 5.

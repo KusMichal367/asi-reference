@@ -1,0 +1,8 @@
+# Sprint 5: lokalny system Streamlit + FastAPI + PostgreSQL.
+# Wspolne środowisko prowadzącej / CI; bez uruchamiania usług w CI.
+#   python -m pip install -r requirements/preflight-s5.txt -c constraints.txt
+#   python -m pip check
+# API musi miec sterownik PostgreSQL rowniez we WŁASNYM obrazie Docker.
+# Obraz UI instaluje tylko ui/requirements.txt (bez Kedro/AutoGluona/modelu).
+streamlit==1.67.0
+psycopg[binary]==3.3.9
