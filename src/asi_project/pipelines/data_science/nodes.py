@@ -9,6 +9,7 @@ from asi_project.config import get_contract, load_project_config
 from asi_project.data import make_xy, split_train_test
 from asi_project.metrics import build_metrics_record, compute_metrics, validate_metrics_record
 from asi_project.model import build_baseline_pipeline, make_dummy
+from asi_project.model_package import training_data_file, training_provenance
 
 
 def split_data(
@@ -75,6 +76,8 @@ def evaluate_models(
         data_mode=data_mode,
         results=results,
     )
+
+    record["provenance"] = training_provenance(training_data_file(data_mode))
 
     problems = validate_metrics_record(record, contract)
     if problems:
