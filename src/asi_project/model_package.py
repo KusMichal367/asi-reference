@@ -73,6 +73,25 @@ def library_versions() -> dict[str, str]:
     return versions
 
 
+def training_data_file(data_mode: str) -> Path:
+    from asi_project.config import get_contract, load_project_config
+    from asi_project.data import raw_data_path
+
+    config = load_project_config()
+    if data_mode == "full":
+        return raw_data_path(config, get_contract(config))
+    return config.ci_sample_path
+
+
+def training_provenance(data_file: Path | str) -> dict[str, Any]:
+    return {
+        "git_sha": git_sha(),
+        "data_fingerprint": file_fingerprint(data_file),
+        "library_versions": library_versions(),
+        "trained_at": datetime.now(UTC).isoformat(timespec="seconds"),
+    }
+
+
 def build_metadata(
     *,
     model_name: str,
@@ -81,8 +100,7 @@ def build_metadata(
     target: str,
     positive_class: str,
     metrics: dict[str, Any],
-    data_fingerprint: str,
-    git_commit: str | None = None,
+    provenance: dict[str, Any],
 ) -> dict[str, Any]:
     return {
         "package_version": PACKAGE_VERSION,
@@ -92,10 +110,11 @@ def build_metadata(
         "target": target,
         "positive_class": str(positive_class),
         "metrics": metrics,
-        "git_sha": git_commit or git_sha(),
-        "data_fingerprint": data_fingerprint,
-        "library_versions": library_versions(),
-        "created_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "git_sha": provenance["git_sha"],
+        "data_fingerprint": provenance["data_fingerprint"],
+        "library_versions": provenance["library_versions"],
+        "trained_at": provenance["trained_at"],
+        "packaged_at": datetime.now(UTC).isoformat(timespec="seconds"),
     }
 
 

@@ -232,8 +232,6 @@ def test_package_model_script_packages_selected_model(trained_on_sample, tmp_pat
     import json
     import pickle
 
-    from asi_project.pipelines.model_selection.nodes import _data_fingerprint
-
     model, _, metrics, X_test, _ = trained_on_sample
     model_path = tmp_path / "trained_model.pkl"
     model_path.write_bytes(pickle.dumps(model))
@@ -243,7 +241,8 @@ def test_package_model_script_packages_selected_model(trained_on_sample, tmp_pat
         "model_format": "sklearn",
         "source_model_path": None,
         "data_mode": "sample",
-        "data_fingerprint": _data_fingerprint("sample"),
+        "data_fingerprint": metrics["provenance"]["data_fingerprint"],
+        "provenance": metrics["provenance"],
         "metrics": metrics["models"]["logistic_regression"],
         "rule": RULE,
         "deployment": {"latency_single_p95_ms": 1.0},
@@ -278,6 +277,8 @@ def test_package_model_script_packages_selected_model(trained_on_sample, tmp_pat
     assert metadata["selection"]["rule"]["primary_metric"] == "f1"
     assert metadata["metrics"]["f1"] == metrics["models"]["logistic_regression"]["f1"]
     assert len(predict(loaded, metadata, X_test.head(5))) == 5
+    assert metadata["git_sha"] == metrics["provenance"]["git_sha"]
+    assert metadata["trained_at"] == metrics["provenance"]["trained_at"]
 
 
 def test_json_reports_are_ascii_safe_on_windows():

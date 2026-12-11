@@ -15,8 +15,7 @@ import pandas as pd
 
 from asi_project.benchmark import measure_in_fresh_process
 from asi_project.config import get_contract, load_project_config
-from asi_project.data import raw_data_path
-from asi_project.model_package import build_metadata, file_fingerprint, save_package
+from asi_project.model_package import build_metadata, save_package
 
 SPLIT_KEYS = ("test_size", "random_state", "n_train", "n_test")
 COMPARISON_COLUMNS = (
@@ -62,13 +61,6 @@ def _check_same_split(metrics: dict[str, Any], autogluon_results: dict[str, Any]
         )
 
 
-def _data_fingerprint(data_mode: str) -> str:
-    config = load_project_config()
-    if data_mode == "full":
-        return file_fingerprint(raw_data_path(config, get_contract(config)))
-    return file_fingerprint(config.ci_sample_path)
-
-
 def collect_candidates(
     trained_model: Any,
     dummy_model: Any,
@@ -85,6 +77,7 @@ def collect_candidates(
             "model": dummy_model,
             "model_format": "sklearn",
             "metrics": metrics["models"]["dummy"],
+            "provenance": metrics["provenance"],
             "train_time_s": None,
         },
         {
@@ -95,6 +88,7 @@ def collect_candidates(
             "model": trained_model,
             "model_format": "sklearn",
             "metrics": metrics["models"]["logistic_regression"],
+            "provenance": metrics["provenance"],
             "train_time_s": None,
         },
     ]
@@ -108,6 +102,7 @@ def collect_candidates(
                 "model_path": exp["model_path"],
                 "model_format": "autogluon",
                 "metrics": exp["metrics"],
+                "provenance": autogluon_results["provenance"],
                 "train_time_s": exp.get("train_time_s"),
                 "params": exp.get("params"),
             }
@@ -137,7 +132,11 @@ def benchmark_models(
     config = load_project_config()
     contract = get_contract(config)
     data_mode = str(metrics["data_mode"])
-    data_fingerprint = _data_fingerprint(data_mode)
+    data_fingerprint = metrics["provenance"]["data_fingerprint"]
+    if autogluon_results.get("provenance", {}).get("data_fingerprint", data_fingerprint) != (
+        data_fingerprint
+    ):
+        raise ValueError("baseline i AutoGluon trenowano na różnych danych (data_fingerprint)")
     repeats = int(model_selection.get("latency_repeats", 100))
 
     candidates_dir = Path(model_selection.get("candidates_dir", "data/06_models/candidates"))
@@ -157,7 +156,7 @@ def benchmark_models(
             target=contract.target,
             positive_class=contract.positive_class,
             metrics=candidate["metrics"],
-            data_fingerprint=data_fingerprint,
+            provenance=candidate["provenance"],
         )
         save_package(_load_candidate_model(candidate), package_dir, metadata)
         measured = measure_in_fresh_process(package_dir, test_csv, contract.target, repeats)
@@ -173,6 +172,7 @@ def benchmark_models(
                 "source_model_path": candidate.get("model_path"),
                 "package_dir": package_dir.as_posix(),
                 "params": candidate.get("params"),
+                "provenance": candidate["provenance"],
                 "f1": f1,
                 "precision": float(candidate["metrics"]["precision"]),
                 "recall": float(candidate["metrics"]["recall"]),
@@ -261,6 +261,7 @@ def select_production_model(
         "model_format": chosen["model_format"],
         "source_model_path": chosen["source_model_path"],
         "package_dir": chosen["package_dir"],
+        "provenance": chosen.get("provenance"),
         "metrics": {key: chosen[key] for key in ("accuracy", "precision", "recall", "f1")}
         | {"confusion_matrix": chosen["confusion_matrix"]},
         "deployment": {
