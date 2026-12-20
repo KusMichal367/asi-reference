@@ -13,11 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from asi_project.config import get_contract, load_project_config
-from asi_project.data import raw_data_path
 from asi_project.metrics import load_metrics
 from asi_project.model_package import (
     build_metadata,
-    file_fingerprint,
     log_package_artifact,
     save_package,
 )
@@ -80,12 +78,8 @@ def main(argv: list[str] | None = None) -> int:
     if list(record["features"]) != list(config.model_features):
         parser.error("cechy w metrics.json różnią się od project.yaml - uruchom trening ponownie")
 
-    if record["data_mode"] == "full":
-        data_file = raw_data_path(config, contract)
-        if not data_file.exists():
-            parser.error(f"brak pełnych danych {data_file} - fingerprint nie może być policzony")
-    else:
-        data_file = config.ci_sample_path
+    if "provenance" not in record:
+        parser.error(f"{args.metrics} nie ma provenance z treningu - uruchom kedro run ponownie")
 
     metadata = build_metadata(
         model_name=args.model_name,
@@ -94,7 +88,7 @@ def main(argv: list[str] | None = None) -> int:
         target=contract.target,
         positive_class=contract.positive_class,
         metrics=record["models"][args.model_name],
-        data_fingerprint=file_fingerprint(data_file),
+        provenance=record["provenance"],
     )
     package_dir = save_package(model, args.out, metadata)
     print(f"Pakiet zapisany: {package_dir}")
@@ -119,7 +113,7 @@ def package_selection(args: argparse.Namespace, config: Any, contract: Any, pars
         target=contract.target,
         positive_class=contract.positive_class,
         metrics=selection["metrics"],
-        data_fingerprint=selection["data_fingerprint"],
+        provenance=selection["provenance"],
     )
     metadata["best_model"] = selection["best_model"]
     metadata["selection"] = {
