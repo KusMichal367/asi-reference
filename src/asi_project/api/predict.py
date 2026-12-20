@@ -48,6 +48,10 @@ def predict(
     probability = float(result["probability"].iloc[0])
     latency_ms = (time.perf_counter() - started_at) * 1000.0
 
+    repository = getattr(request.app.state, "repository", None)
+    if repository is not None:
+        repository.save(payload.model_dump(by_alias=True), prediction, probability, model_version)
+
     log_prediction(
         prediction=prediction,
         probability=probability,
