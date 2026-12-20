@@ -50,6 +50,10 @@ def run_autogluon_experiments(
     models_root = Path(autogluon.get("models_dir", "data/06_models/autogluon"))
     train_data = X_train.assign(**{contract.target: y_train.values})
 
+    from asi_project.model_package import training_data_file, training_provenance
+
+    provenance = training_provenance(training_data_file(data_mode))
+
     experiments_results = {}
 
     for exp_name, exp_cfg in experiments_cfg.items():
@@ -121,6 +125,7 @@ def run_autogluon_experiments(
         },
         "features": list(config.model_features),
         "experiments": experiments_results,
+        "provenance": provenance,
     }
 
 

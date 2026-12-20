@@ -12,10 +12,10 @@ from asi_project.model_package import (
     REQUIRED_KEYS,
     ModelPackageError,
     build_metadata,
-    file_fingerprint,
     load_package,
     predict,
     save_package,
+    training_provenance,
 )
 
 
@@ -34,8 +34,7 @@ def _metadata(project, model_format: str) -> dict:
         target=contract.target,
         positive_class=contract.positive_class,
         metrics={"f1": 0.5},
-        data_fingerprint=file_fingerprint(config.ci_sample_path),
-        git_commit="test",
+        provenance=training_provenance(config.ci_sample_path),
     )
 
 
@@ -116,3 +115,24 @@ def test_autogluon_package_without_training_data(tmp_path, sample, project) -> N
     model, metadata = load_package(package_dir)
     result = predict(model, metadata, sample)
     assert (result["prediction"].to_numpy() == expected).all()
+
+
+def test_metadata_keeps_training_provenance(project) -> None:
+    provenance = {
+        "git_sha": "trening123",
+        "data_fingerprint": "fp-treningu",
+        "library_versions": {"scikit-learn": "1.0"},
+        "trained_at": "2026-11-25T10:00:00+00:00",
+    }
+    metadata = build_metadata(
+        model_name="test",
+        model_format="sklearn",
+        features=list(project.config.model_features),
+        target=project.contract.target,
+        positive_class=project.contract.positive_class,
+        metrics={"f1": 0.5},
+        provenance=provenance,
+    )
+
+    for key, value in provenance.items():
+        assert metadata[key] == value
