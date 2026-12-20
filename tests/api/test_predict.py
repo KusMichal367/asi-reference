@@ -257,3 +257,42 @@ def test_predict_returns_503_when_model_not_ready(
     )
     assert response.status_code == 503
     assert response.json()["detail"] == "Model is not ready"
+
+
+@pytest.mark.parametrize("mode, expected_rows", [("sql", 2), ("disabled", 0)])
+def test_predict_saves_through_repository_only_in_sql_mode(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    sample_metadata: dict[str, Any],
+    valid_payload: dict[str, int | float],
+    mode: str,
+    expected_rows: int,
+) -> None:
+    from asi_project.api.repository import SqlPredictionRepository
+
+    db_path = tmp_path / "predictions.sqlite"
+    settings = Settings(
+        _env_file=None,
+        api_key="super-secret-test-key",
+        persistence_mode=mode,
+        database_url=f"sqlite:///{db_path}",
+        model_package_dir=tmp_path / "package",
+    )
+    monkeypatch.setattr(
+        "asi_project.api.app.load_package", MagicMock(return_value=(DummyModel(), sample_metadata))
+    )
+
+    with TestClient(create_app(settings=settings)) as client:
+        headers = {"X-API-Key": "super-secret-test-key"}
+        for _ in range(2):
+            assert client.post("/predict", json=valid_payload, headers=headers).status_code == 200
+        # błędny request (422) nie może trafić do bazy
+        assert client.post("/predict", json={}, headers=headers).status_code == 422
+
+    if mode == "disabled":
+        assert not db_path.exists()
+        return
+    records = SqlPredictionRepository(f"sqlite:///{db_path}").list_recent()
+    assert len(records) == expected_rows
+    assert records[0].payload == valid_payload
+    assert records[0].model_version == "logreg_baseline@abcdef1"

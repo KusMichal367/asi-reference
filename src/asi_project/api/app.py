@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from asi_project.api.config import Settings, get_settings
 from asi_project.api.health import router as health_router
 from asi_project.api.predict import router as predict_router
+from asi_project.api.repository import build_repository
 from asi_project.model_package import load_package
 
 
@@ -26,6 +27,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         application.state.model = model
         application.state.model_metadata = metadata
         application.state.model_version = format_model_version(metadata)
+        application.state.repository = build_repository(
+            active_settings.persistence_mode, active_settings.database_url
+        )
         yield
 
     application = FastAPI(title="ASI Churn Prediction API", lifespan=lifespan)
