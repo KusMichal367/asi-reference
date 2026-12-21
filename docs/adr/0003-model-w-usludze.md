@@ -3,7 +3,7 @@
 - **Status:** proponowany (szkic Sprintu 4; uzupełniany w S5 i S6)
 - **Sprint:** S4 → S5 → S6
 - **Autor:** Igor Bukowski
-- **Recenzent:** _do uzupełnienia (inna osoba niż autor)_
+- **Recenzent:** Michał Kuś
 
 ## Kontekst
 
