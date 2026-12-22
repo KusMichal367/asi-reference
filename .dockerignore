@@ -1,0 +1,46 @@
+# Do obrazu API trafia tylko to, czego potrzebuje usługa (docker/api.Dockerfile).
+# Zasada: najpierw wykluczamy, potem jawnie przywracamy.
+
+# Sekrety i konfiguracja lokalna
+.env
+.env.*
+!.env.example
+conf/local/
+
+# Git, CI, narzędzia
+.git
+.github
+.gitignore
+.gitattributes
+.pre-commit-config.yaml
+.vscode
+.idea
+
+# Dane: tylko pakiet modelu produkcyjnego
+data/*
+!data/06_models/
+data/06_models/*
+!data/06_models/package/
+
+# Artefakty lokalne i eksperymenty
+wandb/
+mlruns/
+notebooks/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.ruff_cache/
+.venv/
+*.egg-info/
+build/
+dist/
+
+# Rzeczy niepotrzebne w obrazie API
+docs/
+tests/
+github_issues/
+deploy/
+ui/
+docker/
+scripts/
+metrics.json
